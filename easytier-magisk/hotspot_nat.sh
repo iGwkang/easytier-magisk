@@ -1,9 +1,10 @@
-#!/data/adb/magisk/busybox sh
+#!/system/bin/sh
 # 把热点 / USB 网络共享的客户端流量经 EasyTier TUN 转发（IPv4）。
 # 用法: hotspot_nat.sh add|del|watch
 
 MODDIR=${0%/*}
 . "$MODDIR/common.sh"
+ensure_busybox_shell "$0" "$@"
 load_module_conf
 
 ACTION=${1:-watch}

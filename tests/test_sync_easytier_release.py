@@ -158,6 +158,38 @@ class ModuleLayoutTest(unittest.TestCase):
                     self.assertTrue(path.is_file(), f"missing {path}")
                     self.assertGreater(path.stat().st_size, 0)
 
+    def test_shell_scripts_use_universal_android_shebang_and_lf(self):
+        scripts = [
+            "common.sh",
+            "run.sh",
+            "service.sh",
+            "action.sh",
+            "hotspot_nat.sh",
+            "customize.sh",
+            "uninstall.sh",
+        ]
+        for script in scripts:
+            with self.subTest(script=script):
+                raw = (MODULE_DIR / script).read_bytes()
+                self.assertNotIn(b"\r", raw, f"{script} must use LF line endings")
+                self.assertTrue(
+                    raw.startswith(b"#!/system/bin/sh\n"),
+                    f"{script} must use universal #!/system/bin/sh shebang",
+                )
+
+    def test_module_config_files_use_lf_line_endings(self):
+        config_files = [
+            "module.prop",
+            "config/config.toml",
+            "config/module.conf",
+            "config/command_args.sample",
+            "system/etc/resolv.conf",
+        ]
+        for rel_path in config_files:
+            with self.subTest(path=rel_path):
+                raw = (MODULE_DIR / rel_path).read_bytes()
+                self.assertNotIn(b"\r", raw, f"{rel_path} must use LF line endings")
+
 
 if __name__ == "__main__":
     unittest.main()

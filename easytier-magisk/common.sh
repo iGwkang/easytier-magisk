@@ -1,4 +1,4 @@
-#!/data/adb/magisk/busybox sh
+#!/system/bin/sh
 # 公共运行库，由 run.sh / service.sh / action.sh / hotspot_nat.sh 引用。
 
 MODDIR=${MODDIR:-${0%/*}}
@@ -9,6 +9,66 @@ CORE_PID_FILE="$DATA_DIR/core.pid"
 WEB_PID_FILE="$DATA_DIR/web.pid"
 SUPERVISOR_PID_FILE="$DATA_DIR/supervisor.pid"
 HOTSPOT_PID_FILE="$DATA_DIR/hotspot.pid"
+
+# 查找 Magisk / KernelSU / APatch 自带 busybox；支持通过 ET_BUSYBOX / ET_ADB_DIR 覆盖（便于测试）。
+find_busybox() {
+    if [ -n "${ET_BUSYBOX:-}" ]; then
+        [ -x "$ET_BUSYBOX" ] && { echo "$ET_BUSYBOX"; return 0; }
+        return 1
+    fi
+    _adb=${ET_ADB_DIR:-/data/adb}
+    if [ "${KSU:-}" = "true" ] && [ -x "$_adb/ksu/bin/busybox" ]; then
+        echo "$_adb/ksu/bin/busybox"
+        return 0
+    fi
+    if [ "${APATCH:-}" = "true" ] && [ -x "$_adb/ap/bin/busybox" ]; then
+        echo "$_adb/ap/bin/busybox"
+        return 0
+    fi
+    for _bb in "$_adb/magisk/busybox" "$_adb/ksu/bin/busybox" "$_adb/ap/bin/busybox"; do
+        [ -x "$_bb" ] && { echo "$_bb"; return 0; }
+    done
+    return 1
+}
+
+# 若当前 shell 环境缺少 awk（例如直接由 /system/bin/sh 启动），切到 busybox ash 运行。
+ensure_busybox_shell() {
+    if [ -z "${ET_REEXEC:-}" ] && ! command -v awk >/dev/null 2>&1; then
+        _bb=$(find_busybox)
+        if [ -n "$_bb" ]; then
+            ET_REEXEC=1 ASH_STANDALONE=1 exec "$_bb" sh "$@"
+        fi
+    fi
+}
+
+# 同步执行模块内脚本，兼容 Magisk / KernelSU / APatch。
+run_module_script() {
+    _bb=$(find_busybox)
+    if [ -n "$_bb" ]; then
+        ASH_STANDALONE=1 "$_bb" sh "$@"
+    else
+        sh "$@"
+    fi
+}
+
+# 以后台独立会话启动模块守护脚本，并确保日志目录已存在。
+start_module_daemon() {
+    _log=$1
+    shift
+    mkdir -p "$(dirname "$_log")" 2>/dev/null
+    _bb=$(find_busybox)
+    if [ -n "$_bb" ]; then
+        if command -v setsid >/dev/null 2>&1; then
+            ASH_STANDALONE=1 setsid "$_bb" sh "$@" </dev/null >> "$_log" 2>&1 &
+        else
+            ASH_STANDALONE=1 "$_bb" setsid "$_bb" sh "$@" </dev/null >> "$_log" 2>&1 &
+        fi
+    elif command -v setsid >/dev/null 2>&1; then
+        setsid sh "$@" </dev/null >> "$_log" 2>&1 &
+    else
+        sh "$@" </dev/null >> "$_log" 2>&1 &
+    fi
+}
 
 # 读取 module.conf，未配置项使用默认值。
 # module.conf 是普通 shell 文件，只在设备本地生效，升级模块不会被覆盖。

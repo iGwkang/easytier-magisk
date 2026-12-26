@@ -1,7 +1,7 @@
-#!/data/adb/magisk/busybox sh
-# Magisk 安装脚本：校验架构、初始化数据目录与默认配置。
+#!/system/bin/sh
+# Magisk / KernelSU / APatch 安装脚本：校验架构、初始化数据目录与默认配置。
 
-DATA_DIR=/data/adb/easytier-magisk
+DATA_DIR=${ET_DATA_DIR:-/data/adb/easytier-magisk}
 
 case "$ARCH" in
     x86_64) ARCH=x64 ;;
@@ -14,7 +14,8 @@ case "$ARCH" in
         ;;
 esac
 
-if [ ! -x "$MODPATH/easytier/$ARCH/easytier-core" ]; then
+# 解压阶段 Magisk / KernelSU / APatch 默认赋予 0644 权限，此处只能校验文件存在且非空。
+if [ ! -f "$MODPATH/easytier/$ARCH/easytier-core" ] || [ ! -s "$MODPATH/easytier/$ARCH/easytier-core" ]; then
     abort "模块包缺少 $ARCH 二进制: easytier/$ARCH/easytier-core"
 fi
 

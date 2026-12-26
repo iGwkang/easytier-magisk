@@ -1,5 +1,10 @@
 # EasyTier v2.7.2 Release Notes
 
+## 🔧 模块修复（v2.7.2-20261226）
+
+* **修复模块无法安装的问题**：修正 `customize.sh` 在赋权前检查可执行权限位导致 Magisk / KernelSU / APatch 刷入报错“模块包缺少 arm64 二进制”的问题。
+* **修复 KernelSU / APatch 兼容性**：所有模块脚本改用通用 shebang `#!/system/bin/sh`，自动识别 Magisk / KernelSU / APatch 自带 busybox，修复开机自启、“操作”按钮与热点 NAT 无法拉起的问题。
+
 ## 📝 更新日志（v2.7.1 → v2.7.2）
 
 ### 🚀 新功能

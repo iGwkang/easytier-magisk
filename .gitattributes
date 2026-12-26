@@ -4,6 +4,7 @@
 *.sample text eol=lf
 *.prop text eol=lf
 *.toml text eol=lf
+*.conf text eol=lf
 *.yml text eol=lf
 *.py text eol=lf
 *.md text eol=lf

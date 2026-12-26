@@ -1,9 +1,10 @@
-#!/data/adb/magisk/busybox sh
+#!/system/bin/sh
 # EasyTier 主守护脚本：启动 easytier-core（可选 easytier-web-embed），
 # 崩溃自动重启，模块禁用时停止，重新启用后自动恢复。
 
 MODDIR=${0%/*}
 . "$MODDIR/common.sh"
+ensure_busybox_shell "$0" "$@"
 load_module_conf
 
 ARCH=$(resolve_arch)
@@ -43,7 +44,7 @@ cleanup() {
     remove_pidfile_if_pid "$WEB_PID_FILE" "$WEB_PID"
     remove_pidfile_if_pid "$HOTSPOT_PID_FILE" "$HOTSPOT_PID"
     remove_pidfile_if_pid "$SUPERVISOR_PID_FILE" "$$"
-    "$MODDIR/hotspot_nat.sh" del >/dev/null 2>&1
+    run_module_script "$MODDIR/hotspot_nat.sh" del >/dev/null 2>&1
     log_line "supervisor stopped"
 }
 trap cleanup EXIT
@@ -124,7 +125,12 @@ start_hotspot() {
     _now=$(date +%s)
     [ $((_now - HOTSPOT_LAST_START)) -lt 15 ] && return 0
     HOTSPOT_LAST_START=$_now
-    "$MODDIR/hotspot_nat.sh" watch >> "$LOG_DIR/hotspot.log" 2>&1 &
+    _bb=$(find_busybox)
+    if [ -n "$_bb" ]; then
+        ASH_STANDALONE=1 "$_bb" sh "$MODDIR/hotspot_nat.sh" watch </dev/null >> "$LOG_DIR/hotspot.log" 2>&1 &
+    else
+        sh "$MODDIR/hotspot_nat.sh" watch </dev/null >> "$LOG_DIR/hotspot.log" 2>&1 &
+    fi
     HOTSPOT_PID=$!
     echo "$HOTSPOT_PID" > "$HOTSPOT_PID_FILE"
 }

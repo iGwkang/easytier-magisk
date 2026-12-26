@@ -1,8 +1,9 @@
-#!/data/adb/magisk/busybox sh
-# Magisk late_start service：等待开机完成后拉起守护脚本。
+#!/system/bin/sh
+# Magisk / KernelSU / APatch late_start service：等待开机完成后拉起守护脚本。
 
 MODDIR=${0%/*}
 . "$MODDIR/common.sh"
+ensure_busybox_shell "$0" "$@"
 load_module_conf
 
 while [ "$(getprop sys.boot_completed)" != "1" ]; do
@@ -20,4 +21,4 @@ if pid_is_supervisor "$(pid_from_file "$SUPERVISOR_PID_FILE")"; then
 fi
 
 log_line "service: starting supervisor"
-setsid "$MODDIR/run.sh" >> "$LOG_DIR/module.log" 2>&1 &
+start_module_daemon "$LOG_DIR/module.log" "$MODDIR/run.sh"

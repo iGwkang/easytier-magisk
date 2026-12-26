@@ -1,8 +1,9 @@
-#!/data/adb/magisk/busybox sh
-# Magisk 模块“操作”按钮：重启 EasyTier 并显示运行状态。
+#!/system/bin/sh
+# 模块“操作”按钮：重启 EasyTier 并显示运行状态。
 
 MODDIR=${0%/*}
 . "$MODDIR/common.sh"
+ensure_busybox_shell "$0" "$@"
 load_module_conf
 
 ARCH=$(resolve_arch)
@@ -27,7 +28,7 @@ _sup=$(pid_from_file "$SUPERVISOR_PID_FILE")
 if pid_is_supervisor "$_sup"; then
     kill -USR1 "$_sup" 2>/dev/null
 else
-    setsid "$MODDIR/run.sh" >> "$LOG_DIR/module.log" 2>&1 &
+    start_module_daemon "$LOG_DIR/module.log" "$MODDIR/run.sh"
 fi
 
 # 等待旧核心退出、新核心启动，而不是只看到任意一个运行中的核心。
